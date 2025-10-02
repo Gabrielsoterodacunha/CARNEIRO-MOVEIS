@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Carneiro Móveis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #121212;
+      color: #f0f0f0;
+      padding: 20px;
+    }
+    h1 { 
+      color: #FFD60A; 
+      text-align: center; 
+      margin-bottom: 20px;
+    }
+    .resumo {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .resumo .cardResumo {
+      background: #2b2b2b;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 10px;
+      border: 1px solid #444;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      text-align: center;
+      flex: 1 1 200px;
+      min-width: 140px;
+    }
+    .resumo h2 { margin: 0; color: #FFD60A; font-size: 18px; }
+    .resumo p { font-size: 22px; margin: 5px 0; font-weight: bold; }
+    .card {
+      background: #2b2b2b;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 15px auto;
+      border: 1px solid #444;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      max-width: 900px;
+    }
+    canvas { margin-top: 15px; }
+    @media (max-width: 768px) {
+      .resumo { flex-direction: column; align-items: center; }
+      .resumo .cardResumo { width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 Dashboard Carneiro Móveis</h1>
+
+  <!-- Resumo -->
+  <div class="resumo">
+    <div class="cardResumo">
+      <h2>👥 Clientes</h2>
+      <p id="totalClientes">0</p>
+    </div>
+    <div class="cardResumo">
+      <h2>🛋 Produtos</h2>
+      <p id="totalProdutos">0</p>
+    </div>
+    <div class="cardResumo">
+      <h2>🛒 Pedidos</h2>
+      <p id="totalPedidos">0</p>
+    </div>
+    <div class="cardResumo">
+      <h2>🚚 Entregas</h2>
+      <p id="totalEntregas">0</p>
+    </div>
+    <div class="cardResumo">
+      <h2>💰 Total Vendido</h2>
+      <p id="totalVendido">R$ 0,00</p>
+    </div>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="card">
+    <h2>📦 Estoque Atual</h2>
+    <canvas id="estoqueChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>🚚 Status das Entregas</h2>
+    <canvas id="entregasChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>🏆 Produtos Mais Vendidos</h2>
+    <canvas id="rankingChart"></canvas>
+  </div>
+
+  <script>
+    // Recupera dados do LocalStorage (mesma base do index.html)
+    const clientes = JSON.parse(localStorage.getItem("clientes")) || [];
+    const produtos = JSON.parse(localStorage.getItem("produtos")) || [];
+    const pedidos = JSON.parse(localStorage.getItem("pedidos")) || [];
+    const entregas = JSON.parse(localStorage.getItem("entregas")) || [];
+    const historico = JSON.parse(localStorage.getItem("historicoPedidos")) || [];
+
+    // ===== Resumo =====
+    document.getElementById("totalClientes").innerText = clientes.length;
+    document.getElementById("totalProdutos").innerText = produtos.length;
+    document.getElementById("totalPedidos").innerText = pedidos.length;
+    document.getElementById("totalEntregas").innerText = entregas.length;
+
+    let totalVendido = historico.reduce((soma, p) => soma + (p.total || 0), 0);
+    document.getElementById("totalVendido").innerText = "R$ " + totalVendido.toFixed(2);
+
+    // ===== Gráfico de Estoque =====
+    new Chart(document.getElementById('estoqueChart'), {
+      type: 'bar',
+      data: {
+        labels: produtos.map(p => p.nome),
+        datasets: [{
+          label: 'Qtd em Estoque',
+          data: produtos.map(p => p.estoque),
+          backgroundColor: '#2BA84A'
+        }]
+      }
+    });
+
+    // ===== Gráfico de Entregas =====
+    const aguardando = entregas.filter(e => e.status === "Aguardando").length;
+    const emRota = entregas.filter(e => e.status === "Em Rota").length;
+    const entregues = entregas.filter(e => e.status === "Entregue").length;
+
+    new Chart(document.getElementById('entregasChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Aguardando', 'Em Rota', 'Entregues'],
+        datasets: [{
+          data: [aguardando, emRota, entregues],
+          backgroundColor: ['#FFD60A', '#E63946', '#2BA84A']
+        }]
+      }
+    });
+
+    // ===== Ranking de Produtos =====
+    const vendas = {};
+    historico.forEach(p => {
+      vendas[p.produto] = (vendas[p.produto] || 0) + p.qtd;
+    });
+
+    const produtosVendidos = Object.keys(vendas);
+    const qtdVendida = Object.values(vendas);
+
+    new Chart(document.getElementById('rankingChart'), {
+      type: 'pie',
+      data: {
+        labels: produtosVendidos,
+        datasets: [{
+          data: qtdVendida,
+          backgroundColor: ['#E63946', '#FFD60A', '#2BA84A', '#4cc9f0', '#f72585']
+        }]
+      }
+    });
+  </script>
+</body>
+</html>
